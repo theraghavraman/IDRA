@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/theraghavraman/IDRA/actions/workflows/tests.yml/badge.svg)](https://github.com/theraghavraman/IDRA/actions/workflows/tests.yml)
 
-IDRA (Intelligent Data Recording Agent) records a desktop session and turns it into a dataset for training computer-use agents. It captures the screen video plus mouse, keyboard, window and browser events. Then you can review the session, split it into tasks and export clean trajectories. Everything stays on your machine. There's no upload and no telemetry.
+IDRA (Intelligent Data Recording Agent) records a desktop session and turns it into a dataset for training computer-use agents. It captures the screen video plus mouse, keyboard, window and browser events. Then you can review the session, split it into tasks and export clean trajectories. There's no upload or telemetry. Recordings only go to a folder you choose.
 
 Current version: 0.9.3-rc2. It's source only for now; there are no signed installers.
 
