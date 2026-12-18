@@ -8,6 +8,7 @@ import threading
 import traceback
 from datetime import datetime
 from pathlib import Path
+from typing import Any, cast
 from uuid import uuid4
 
 from PyQt6.QtCore import QObject, Qt, QThread, QTimer, QUrl, pyqtSignal
@@ -26,7 +27,6 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
-    QScrollArea,
     QStackedWidget,
     QStyle,
     QSystemTrayIcon,
@@ -45,6 +45,7 @@ from idra.ui.library import LibraryPage
 from idra.ui.settings_page import SettingsPage
 from idra.ui.studio import StudioPage
 from idra.ui.timeline import TimelinePage
+from idra.ui.widgets import PageScroll
 from idra.ui.workers import Worker
 
 STYLE = """
@@ -353,7 +354,169 @@ QToolTip {
     border: 1px solid #334155;
     padding: 6px;
 }
+QScrollBar:horizontal {
+    background: #0B0F17;
+    height: 10px;
+    margin: 0px;
+}
+QScrollBar::handle:horizontal {
+    background: #1E293B;
+    min-width: 24px;
+    border-radius: 5px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: #334155;
+}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: transparent;
+}
+QAbstractScrollArea::corner {
+    background: #0B0F17;
+}
+QCheckBox {
+    spacing: 9px;
+    background: transparent;
+    padding: 2px 0px;
+}
+QCheckBox:disabled {
+    color: #475569;
+}
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #3B4A61;
+    border-radius: 4px;
+    background: #090D14;
+}
+QCheckBox::indicator:hover {
+    border-color: #10B981;
+}
+QCheckBox::indicator:checked {
+    background: #059669;
+    border-color: #10B981;
+}
+QCheckBox::indicator:disabled {
+    background: #0D131E;
+    border-color: #1E293B;
+}
+QCheckBox::indicator:checked:disabled {
+    background: #163E33;
+    border-color: #1E4D3F;
+}
+QSpinBox, QDoubleSpinBox {
+    padding-right: 26px;
+}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
+    subcontrol-origin: border;
+    width: 20px;
+    background: #111827;
+    border-left: 1px solid #263348;
+}
+QAbstractSpinBox::up-button {
+    subcontrol-position: top right;
+    border-top-right-radius: 6px;
+}
+QAbstractSpinBox::down-button {
+    subcontrol-position: bottom right;
+    border-bottom-right-radius: 6px;
+    border-top: 1px solid #1E293B;
+}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {
+    background: #1E293B;
+}
+QComboBox {
+    padding-right: 28px;
+}
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 26px;
+    border: none;
+    background: transparent;
+}
+QComboBox QAbstractItemView {
+    background: #0F172A;
+    border: 1px solid #263348;
+    border-radius: 6px;
+    padding: 4px;
+    outline: none;
+    selection-background-color: #0F382B;
+    selection-color: #F8FAFC;
+}
+QSlider::groove:horizontal {
+    height: 6px;
+    background: #1E293B;
+    border-radius: 3px;
+}
+QSlider::sub-page:horizontal {
+    background: #10B981;
+    border-radius: 3px;
+}
+QSlider::handle:horizontal {
+    background: #F8FAFC;
+    border: 2px solid #10B981;
+    width: 12px;
+    height: 12px;
+    margin: -5px 0px;
+    border-radius: 8px;
+}
+QSlider::handle:horizontal:disabled {
+    background: #334155;
+    border-color: #1E293B;
+}
+QTableWidget::item {
+    padding: 0px 8px;
+}
+QTableCornerButton::section {
+    background: #131C2B;
+    border: none;
+}
+QMenu {
+    background: #0F172A;
+    border: 1px solid #263348;
+    padding: 4px;
+}
+QMenu::item {
+    padding: 6px 18px;
+    border-radius: 4px;
+}
+QMenu::item:selected {
+    background: #0F382B;
+}
+QMessageBox, QDialog {
+    background: #0F172A;
+}
 """
+
+# Rules that need drawn indicator images; filled in by stylesheet() at launch.
+ICON_STYLE = """
+QCheckBox::indicator:checked { image: url(@check@); }
+QAbstractSpinBox::up-arrow { image: url(@chevron-up@); width: 10px; height: 10px; }
+QAbstractSpinBox::down-arrow { image: url(@chevron-down@); width: 10px; height: 10px; }
+QAbstractSpinBox::up-arrow:disabled, QAbstractSpinBox::up-arrow:off,
+QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off { image: none; }
+QComboBox::down-arrow { image: url(@chevron-down@); width: 12px; height: 12px; }
+"""
+
+
+def stylesheet(icon_dir: Path | None = None) -> str:
+    """The full application stylesheet, including drawn checkbox and arrow indicators."""
+    from idra.ui.widgets import theme_icons
+
+    if icon_dir is None:
+        import tempfile
+        icon_dir = Path(tempfile.mkdtemp(prefix="idra-ui-"))
+    try:
+        icons = theme_icons(icon_dir)
+    except OSError:
+        return STYLE
+    extra = ICON_STYLE
+    for name, path in icons.items():
+        extra = extra.replace(f"@{name}@", path)
+    return STYLE + extra
 
 
 class ConsentDialog(QDialog):
@@ -399,9 +562,10 @@ class ConsentDialog(QDialog):
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
         ok_btn = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
-        ok_btn.setText("Consent and start recording")
-        ok_btn.setObjectName("primary")
-        ok_btn.setEnabled(False)
+        if ok_btn is not None:
+            ok_btn.setText("Consent and start recording")
+            ok_btn.setObjectName("primary")
+            ok_btn.setEnabled(False)
         self.authorized.toggled.connect(self.update_consent)
         self.visual_risk.toggled.connect(self.update_consent)
         self.buttons.accepted.connect(self.accept)
@@ -409,9 +573,9 @@ class ConsentDialog(QDialog):
         layout.addWidget(self.buttons)
 
     def update_consent(self):
-        self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(
-            self.authorized.isChecked() and self.visual_risk.isChecked()
-        )
+        ok_btn = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        if ok_btn is not None:
+            ok_btn.setEnabled(self.authorized.isChecked() and self.visual_risk.isChecked())
 
 
 class MainWindow(QMainWindow):
@@ -420,8 +584,9 @@ class MainWindow(QMainWindow):
         self.settings, self.settings_path = settings, settings_path
         self.repository = Repository(settings.storage_root)
         self.controller = SessionController(settings, self.repository)
-        self.jobs = {}
-        self.selected_ids = []
+        self.jobs: dict[str, Any] = {}
+        self.selected_ids: list[str] = []
+        self._error_bridge: Any = None
         self.close_when_idle = False
         self.stop_inflight = False
         self.setWindowTitle("IDRA - Intelligent Data Recording Agent")
@@ -452,7 +617,7 @@ class MainWindow(QMainWindow):
         brand_row.addWidget(badge)
         brand_row.addStretch()
         privacy = QLabel(
-            "LOCAL-FIRST   ·   No raw typed text   ·   No automatic uploads   ·   Review visual media before sharing"
+            "Stays on this computer   ·   No raw typed text   ·   No automatic uploads   ·   Review visual media before sharing"
         )
         privacy.setObjectName("muted")
         brand_col.addLayout(brand_row)
@@ -522,10 +687,7 @@ class MainWindow(QMainWindow):
             self.dataset,
             self.settings_page,
         ):
-            scroll = QScrollArea()
-            scroll.setWidgetResizable(True)
-            scroll.setWidget(page)
-            self.pages.addWidget(scroll)
+            self.pages.addWidget(PageScroll(page))
 
         content.addWidget(sidebar)
         content.addWidget(self.pages, 1)
@@ -543,6 +705,7 @@ class MainWindow(QMainWindow):
         self.progress = QProgressBar()
         self.progress.setRange(0, 1000)
         self.progress.setValue(0)
+        self.progress.setTextVisible(False)
         self.progress.setMaximumWidth(320)
         self.cancel_button = QPushButton("Cancel operation")
         self.cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -558,9 +721,10 @@ class MainWindow(QMainWindow):
         self.shortcut = QShortcut(QKeySequence("Ctrl+Alt+Shift+F8"), self)
         self.shortcut.activated.connect(self.stop_recording)
         self.tray = None
-        if QSystemTrayIcon.isSystemTrayAvailable():
+        style = self.style()
+        if QSystemTrayIcon.isSystemTrayAvailable() and style is not None:
             self.tray = QSystemTrayIcon(
-                self.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon), self
+                style.standardIcon(QStyle.StandardPixmap.SP_ComputerIcon), self
             )
             menu = QMenu(self)
             show_action = QAction("Show recorder", self)
@@ -655,6 +819,7 @@ class MainWindow(QMainWindow):
         if not parallel or not had_blocking:
             self.operation.setText(title)
             self.progress.setValue(0)
+            self.progress.setTextVisible(True)
         thread.start()
         return True
 
@@ -689,6 +854,8 @@ class MainWindow(QMainWindow):
             self.operation.setText(blocking["title"])
         elif not self.jobs:
             self.operation.setText("Ready")
+            self.progress.setValue(0)
+            self.progress.setTextVisible(False)
         if (
             self.close_when_idle
             and not self.jobs
@@ -1013,16 +1180,20 @@ def launch(settings: Settings, settings_path=None, warnings=None) -> int:
     from idra.app.runtime import enable_fault_log, prepare_process
 
     prepare_process()
-    app = QApplication.instance() or QApplication(sys.argv[:1])
+    app = cast(QApplication, QApplication.instance()) or QApplication(sys.argv[:1])
     app.setApplicationName("IDRA")
     app.setApplicationDisplayName("IDRA")
     app.setOrganizationName("IDRA")
     app.setStyle("Fusion")
-    app.setStyleSheet(STYLE)
+    import shutil
+    import tempfile
+    icon_dir = Path(tempfile.mkdtemp(prefix="idra-ui-"))
+    app.aboutToQuit.connect(lambda: shutil.rmtree(icon_dir, ignore_errors=True))
+    app.setStyleSheet(stylesheet(icon_dir))
     icon = _app_icon()
     if icon is not None:
         app.setWindowIcon(icon)
-    holder = {"window": None}
+    holder: dict[str, Any] = {"window": None}
     bridge = _install_exception_hooks(app, lambda: holder["window"])
     notices = [w for w in (warnings or []) if w]
     try:

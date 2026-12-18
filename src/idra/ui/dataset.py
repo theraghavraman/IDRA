@@ -2,6 +2,7 @@ import itertools
 from pathlib import Path
 from uuid import uuid4
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -18,7 +19,16 @@ from PyQt6.QtWidgets import (
 
 from idra.events.models import SegmentationConfig
 from idra.storage.files import SessionLock, contained
-from idra.ui.widgets import button, card, mono_editor, pretty, section_title, spin, title
+from idra.ui.widgets import (
+    button,
+    card,
+    mono_editor,
+    pretty,
+    responsive_row,
+    section_title,
+    spin,
+    title,
+)
 
 
 class DatasetPage(QWidget):
@@ -43,12 +53,11 @@ class DatasetPage(QWidget):
 
         self.selection = QLabel("Select one or more sessions in Session explorer")
         self.selection.setObjectName("statusPillNeutral")
-        self.selection.setWordWrap(True)
-        header.addWidget(self.selection)
+        self.selection.setMaximumWidth(420)
+        header.addWidget(self.selection, 0, Qt.AlignmentFlag.AlignTop)
         layout.addLayout(header)
 
-        top_columns = QHBoxLayout()
-        top_columns.setSpacing(14)
+        top_columns = responsive_row()
 
         # Left card: Segmentation & Splits
         seg_card = card("sectionCard")
@@ -151,11 +160,14 @@ class DatasetPage(QWidget):
         layout.addWidget(group)
 
     def update_selection(self, ids):
-        self.selection.setText(
-            f"{len(ids)} selected session(s): " + ", ".join(ids)
-            if ids
-            else "Select one or more sessions in Session explorer"
-        )
+        if not ids:
+            self.selection.setText("Select one or more sessions in Session explorer")
+            self.selection.setToolTip("")
+            return
+        shown = ", ".join(str(i)[:8] for i in ids[:3]) + (f" +{len(ids) - 3} more" if len(ids) > 3 else "")
+        noun = "session" if len(ids) == 1 else "sessions"
+        self.selection.setText(f"{len(ids)} {noun} selected  ·  {shown}")
+        self.selection.setToolTip("\n".join(str(i) for i in ids))
 
     def configuration(self):
         return SegmentationConfig(

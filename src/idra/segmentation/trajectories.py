@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 from uuid import uuid5
 
-from idra.events.models import Action, SegmentationConfig, State, Trajectory
+from idra.events.models import Action, Event, SegmentationConfig, State, Trajectory
 from idra.storage.repository import connect_index, iter_events, neighboring_frames
 
 _ACTIONS = {"mouse_button_down", "mouse_button_up", "scroll", "key_press", "key_release",
@@ -12,7 +12,8 @@ _ACTIONS = {"mouse_button_down", "mouse_button_up", "scroll", "key_press", "key_
 
 def trajectories(directory, manifest, config: SegmentationConfig | None = None, *, media_available=True):
     config = config or SegmentationConfig()
-    actions, annotations = [], []
+    actions: list[Action] = []
+    annotations: list[Event] = []
     current_description = manifest.task_description
     last_action_time = None
     annotation_overflow = 0

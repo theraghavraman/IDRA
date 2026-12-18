@@ -48,12 +48,12 @@ def inspect_video(path: Path, ffprobe="ffprobe", *, count_frames=False) -> dict:
             raise ValueError
         raw_duration = stream.get("duration", data.get("format", {}).get("duration", 0))
         duration = float(raw_duration) if raw_duration not in (None, "N/A") else 0.0
-        result = {"width": width, "height": height, "duration_s": duration,
-                  "codec": stream.get("codec_name"), "pixel_format": stream.get("pix_fmt"),
-                  "frame_rate": stream.get("avg_frame_rate"), "size_bytes": path.stat().st_size}
+        info = {"width": width, "height": height, "duration_s": duration,
+                "codec": stream.get("codec_name"), "pixel_format": stream.get("pix_fmt"),
+                "frame_rate": stream.get("avg_frame_rate"), "size_bytes": path.stat().st_size}
         count = stream.get("nb_read_frames", stream.get("nb_frames"))
-        result["frame_count"] = int(count) if count not in (None, "N/A") else None
-        return result
+        info["frame_count"] = int(count) if count not in (None, "N/A") else None
+        return info
     except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise MediaError("Invalid video metadata") from exc
 

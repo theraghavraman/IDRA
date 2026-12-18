@@ -1,11 +1,12 @@
 """Capture providers. FFmpeg/X11 is an explicit, receive-timestamped fallback."""
 from __future__ import annotations
 
+import io
 import os
 import platform
 import re
 import subprocess
-from typing import Protocol
+from typing import Any, Protocol, cast
 
 import numpy as np
 
@@ -27,8 +28,8 @@ class MSSSource:
     synthetic = False
     def __init__(self, config: CaptureConfig):
         self.config = config
-        self.sct = None
-        self.geometry = {}
+        self.sct: Any = None
+        self.geometry: dict[str, Any] = {}
     def open(self):
         try:
             import mss
@@ -62,15 +63,15 @@ class FFmpegX11Source:
     synthetic = False
     def __init__(self, config: CaptureConfig, ffmpeg="ffmpeg"):
         self.config, self.ffmpeg = config, ffmpeg
-        self.process = None
-        self.geometry = {}
+        self.process: subprocess.Popen[bytes] | None = None
+        self.geometry: dict[str, Any] = {}
     def open(self):
         if platform.system() != "Linux":
             raise MediaError("The FFmpeg X11 fallback is supported only on Linux/X11")
         if os.getenv("XDG_SESSION_TYPE", "").lower() == "wayland":
             raise MediaError("Full Wayland capture is unsupported. Use a supported X11 session.")
         c = self.config
-        display = c.x11_display or os.getenv("DISPLAY", "")
+        display = c.x11_display or os.getenv("DISPLAY") or ""
         if not re.fullmatch(r":\d+(?:\.\d+)?", display):
             raise MediaError("A local X11 DISPLAY such as :99 is required")
         self.geometry = {"left": c.region_left, "top": c.region_top,
@@ -92,7 +93,7 @@ class FFmpegX11Source:
         view = memoryview(data)
         offset = 0
         while offset < size:
-            n = self.process.stdout.readinto(view[offset:])
+            n = cast(io.RawIOBase, self.process.stdout).readinto(view[offset:])
             if not n:
                 raise MediaError("X11_CAPTURE_FAILED: check the display, region and FFmpeg x11grab support")
             offset += n

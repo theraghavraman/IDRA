@@ -4,9 +4,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
-from typing import Iterator
+from typing import BinaryIO, Iterator
 
 MAX_JSONL_LINE = 8 * 1024 * 1024
 
@@ -101,31 +102,31 @@ class SessionLock:
     """Cross-process advisory lock; process death releases the OS lock."""
     def __init__(self, directory: Path):
         self.directory = directory
-        self.handle = None
+        self.handle: BinaryIO | None = None
     def acquire(self):
         private_dir(self.directory)
         path = contained(self.directory, ".session.lock")
         fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
-        self.handle = os.fdopen(fd, "r+b", buffering=0)
+        handle = self.handle = os.fdopen(fd, "r+b", buffering=0)
         try:
-            if os.name == "nt":
+            if sys.platform == "win32":
                 import msvcrt
                 if path.stat().st_size == 0:
-                    self.handle.write(b"0")
-                self.handle.seek(0)
-                msvcrt.locking(self.handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    handle.write(b"0")
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
             else:
                 import fcntl
-                fcntl.flock(self.handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            self.handle.close()
+            handle.close()
             self.handle = None
             raise SessionBusy("Session is currently in use") from exc
         return self
     def release(self):
         if self.handle is not None:
             try:
-                if os.name == "nt":
+                if sys.platform == "win32":
                     import msvcrt
                     self.handle.seek(0)
                     msvcrt.locking(self.handle.fileno(), msvcrt.LK_UNLCK, 1)

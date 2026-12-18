@@ -6,6 +6,7 @@ import platform
 import shutil
 import threading
 from datetime import datetime, timezone
+from typing import Any, Literal
 from uuid import uuid4
 
 from idra.app.state import transition
@@ -35,16 +36,22 @@ class SessionController:
         self.stop_guard = threading.Lock()
         self.stop_requested = threading.Event()
         self.state = State.IDLE
-        self.manifest = None
-        self.clock = None
-        self.journal = self.pipeline = self.inputs = self.browser = self.context = None
-        self.session_lock = None
+        # Lifecycle members are created by start() and cleared on stop; Any keeps them usable
+        # between those points without a None check at every call site.
+        self.manifest: Any = None
+        self.clock: Any = None
+        self.journal: Any = None
+        self.pipeline: Any = None
+        self.inputs: Any = None
+        self.browser: Any = None
+        self.context: Any = None
+        self.session_lock: Any = None
         self.sequence = 0
-        self.failures = []
+        self.failures: list[str] = []
         self.starting = False
         self.start_done = threading.Event()
         self.start_done.set()
-        self.start_thread_id = None
+        self.start_thread_id: int | None = None
     def _transition(self, target):
         with self.guard:
             self.state = transition(self.state, target)
@@ -182,7 +189,7 @@ class SessionController:
         self._transition(State.RECORDING)
         self.emit("state_change", Payload(state=State.RECORDING), "controller", force=True)
         self.repository.save(self.manifest)
-    def annotate(self, text: str, boundary: str | None = None):
+    def annotate(self, text: str, boundary: Literal["start", "end"] | None = None):
         if self.state not in {State.RECORDING, State.PAUSED}:
             raise RuntimeError("Annotations require an active recording")
         return self.emit("task_boundary" if boundary else "annotation",

@@ -1,3 +1,18 @@
+## Unreleased (interface polish and type checking)
+
+- Desktop interface: unchecked checkboxes, spin-box arrows and drop-down arrows are now drawn
+  and visible in the dark theme; scroll bars, sliders, menus and dialogs share the theme.
+- Pages scroll instead of clipping, and side-by-side panels stack when the window is narrow,
+  so Recording studio and Dataset studio no longer cut off controls such as Export dataset.
+- Session tables show creation times in local time (raw UTC value in the tooltip) and center
+  numeric columns; Dataset studio shows short session ids with the full list in a tooltip.
+- Idle states read cleanly: no "? × ? px" geometry, a hidden progress bar between jobs, and a
+  note under the timeline video player saying whether the session has recorded video.
+- Settings storage path field is wider and shows the full path in its tooltip.
+- mypy now reports no issues on Linux, Windows and macOS targets (annotations and None checks
+  only; recording, storage and export behaviour are unchanged). The CLI demo/record command now
+  stops with a clear error instead of an AttributeError if no session manifest comes back.
+
 ## 0.9.3-rc2 (source-only; release acceptance pending)
 
 - Improved interrupted-session recovery: preserve untouched video, optionally re-encode a

@@ -21,7 +21,7 @@ Current version: 0.9.3-rc2. It's source only for now; there are no signed instal
 - Windows in general.
 - Signed builds.
 
-mypy still has open type errors, mostly Optional narrowing and Qt stubs.
+mypy passes cleanly (`python -m mypy`), including with `--platform win32` and `--platform darwin`.
 
 ## Running from source
 

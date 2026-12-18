@@ -19,8 +19,8 @@ from idra.storage.repository import connect_index
 class QualityReport:
     def __init__(self, session_id):
         self.session_id = str(session_id)
-        self.metrics = Counter()
-        self.codes = Counter()
+        self.metrics: Counter[str] = Counter()
+        self.codes: Counter[str] = Counter()
         self.issues = []
         self.errors = self.warnings = 0
     def add(self, severity, code, message, line=None):

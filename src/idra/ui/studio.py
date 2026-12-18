@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from idra.ui.widgets import button, card, section_title, spin, title
+from idra.ui.widgets import button, card, responsive_row, section_title, spin, title
 
 
 class StudioPage(QWidget):
@@ -57,8 +57,7 @@ class StudioPage(QWidget):
         layout.addWidget(transport_card)
 
         # Two-column configuration grid
-        columns = QHBoxLayout()
-        columns.setSpacing(14)
+        columns = responsive_row()
 
         # Left column: Session identity + Display & sampling
         left_card = card("sectionCard")
