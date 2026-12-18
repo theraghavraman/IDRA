@@ -1,4 +1,4 @@
-> **Note:** this reference describes 0.9.2. For what has been tested in the current 0.9.3-rc2 source, see the [Status section of the README](README.md#status).
+> **Note:** this reference describes 0.9.2. For what has been tested in the current 0.9.3-rc2 source, see the ["Where it stands" section of the README](README.md#where-it-stands).
 
 # IDRA 0.9.2 Documentation & Architecture Reference
 
