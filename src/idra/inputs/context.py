@@ -6,6 +6,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -21,7 +22,7 @@ def active_application() -> tuple[str, int] | None:
             return None
         app = NSWorkspace.sharedWorkspace().frontmostApplication()
         return (str(app.localizedName()), int(app.processIdentifier())) if app else None
-    if system == "Windows":
+    if sys.platform == "win32" and system == "Windows":
         import ctypes
         from ctypes import wintypes
         hwnd = ctypes.windll.user32.GetForegroundWindow()
@@ -51,9 +52,9 @@ def active_application() -> tuple[str, int] | None:
         second = subprocess.run(["xprop", "-id", match.group(), "_NET_WM_PID"], capture_output=True, text=True, timeout=2)
         pid_match = re.search(r"=\s*(\d+)", second.stdout)
         if pid_match:
-            pid = int(pid_match.group(1))
+            process_id = int(pid_match.group(1))
             try:
-                return Path(f"/proc/{pid}/comm").read_text().strip()[:256], pid
+                return Path(f"/proc/{process_id}/comm").read_text().strip()[:256], process_id
             except OSError:
                 return None
     return None

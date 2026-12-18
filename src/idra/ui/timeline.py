@@ -52,6 +52,7 @@ class TimelinePage(QWidget):
         layout.addLayout(header)
 
         self.player = None
+        self.video_note = None
         try:
             from PyQt6.QtMultimedia import QMediaPlayer
             from PyQt6.QtMultimediaWidgets import QVideoWidget
@@ -61,14 +62,17 @@ class TimelinePage(QWidget):
             media_layout.setContentsMargins(14, 12, 14, 12)
             media_layout.setSpacing(8)
             media_layout.addWidget(section_title("Session Video Playback"))
+            self.video_note = QLabel("Load a session to play its recorded video")
+            self.video_note.setObjectName("muted")
+            media_layout.addWidget(self.video_note)
 
             video = QVideoWidget()
             video.setMinimumHeight(210)
-            self.player = QMediaPlayer(self)
+            player = self.player = QMediaPlayer(self)
             self.player.setVideoOutput(video)
             self.player.errorOccurred.connect(
                 lambda *_: self.selection.setText(
-                    "Video playback unavailable: " + self.player.errorString()
+                    "Video playback unavailable: " + player.errorString()
                 )
             )
             media_layout.addWidget(video)
@@ -203,6 +207,8 @@ class TimelinePage(QWidget):
             if self.player:
                 self.player.stop()
                 self.player.setSource(QUrl())
+            if self.video_note:
+                self.video_note.setText("Load a session to play its recorded video")
         self.selection.setText(
             "Session: " + sid if sid else "Select a session in Session explorer"
         )
@@ -257,6 +263,12 @@ class TimelinePage(QWidget):
                 )
                 if self.player.source() != url:
                     self.player.setSource(url)
+            if self.video_note:
+                self.video_note.setText(
+                    "Recorded video loaded. Press Play to watch it."
+                    if self.player and manifest.media
+                    else "This session has no recorded video"
+                )
 
         self.host.run_job("Loading timeline", work, show)
 

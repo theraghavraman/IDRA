@@ -175,6 +175,8 @@ def main(argv=None) -> int:
                 print("Stopping and finalizing...", flush=True)
             finally:
                 manifest = controller.stop()
+            if manifest is None:
+                raise RuntimeError("Recording stopped without a session manifest")
             _print({"session_id":str(manifest.session_id), "state":manifest.state.value,
                     "directory":str(repository.path(manifest.session_id)), "counts":manifest.counts,
                     "failure_codes":manifest.failure_codes})

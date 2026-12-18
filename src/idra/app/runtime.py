@@ -101,10 +101,10 @@ def find_executable(name: str) -> str | None:
     found = shutil.which(name)
     if found:
         return found
-    for directory in EXTRA_BIN_DIRS:
+    for extra in EXTRA_BIN_DIRS:
         for item in _names(name):
-            if _runnable(Path(directory) / item):
-                return str(Path(directory) / item)
+            if _runnable(Path(extra) / item):
+                return str(Path(extra) / item)
     return None
 
 
