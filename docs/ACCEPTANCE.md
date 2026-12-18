@@ -1,4 +1,4 @@
-> Current test results for 0.9.3-rc2 are in the [README Status section](../README.md#status). The tables below are the history from earlier versions.
+> Current test results for 0.9.3-rc2 are in the ["Where it stands" section of the README](../README.md#where-it-stands). The tables below are the history from earlier versions.
 
 # Release gates and outstanding issues
 

@@ -1,6 +1,6 @@
 # IDRA v0.9.3-rc2: hardening release and acceptance checklist
 
-**Status:** source-only release candidate; not yet ready for general distribution. Current test results are in the [README Status section](../README.md#status).
+**Status:** source-only release candidate; not yet ready for general distribution. Current test results are in the ["Where it stands" section of the README](../README.md#where-it-stands).
 
 This candidate follows the independent v0.9.3-rc1 Linux/X11 acceptance work. It is an updated source archive, **not** a signed native Windows/macOS/Linux binary. Historical 0.9.2 executable acceptance claims do not certify this version.
 
