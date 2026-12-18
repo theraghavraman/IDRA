@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import builtins
 import os
 import shutil
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 from idra.events.models import Event, Frame, Manifest, State
@@ -93,7 +95,7 @@ class Repository:
             (str(m.session_id), m.label, m.task_description, m.created_at.isoformat(), m.state.value,
              m.duration_ns, m.counts.get("frames", 0), m.counts.get("events", 0), int(m.synthetic)))
     def scan(self) -> dict:
-        result = {"indexed": 0, "invalid": []}
+        result: dict[str, Any] = {"indexed": 0, "invalid": []}
         for directory in (self.root / "sessions").iterdir():
             if not directory.is_dir() or directory.is_symlink():
                 continue
@@ -104,7 +106,7 @@ class Repository:
             except (ValueError, OSError, StorageError):
                 result["invalid"].append(directory.name)
         return result
-    def list(self, search="", limit=500, offset=0, state: str | None = None) -> list[dict]:
+    def list(self, search="", limit=500, offset=0, state: str | None = None) -> builtins.list[dict]:
         limit = min(max(int(limit), 1), 10000)
         sql = "SELECT * FROM sessions WHERE (label LIKE ? OR task LIKE ? OR id LIKE ?)"
         params: list = [f"%{search}%", f"%{search}%", f"%{search}%"]
@@ -144,7 +146,7 @@ class Repository:
                 c.execute("DELETE FROM sessions WHERE id=?", (str(m.session_id),))
         # Release the lock before removing files, including on Windows.
         shutil.rmtree(trash)
-    def retention_candidates(self, days: int) -> list[dict]:
+    def retention_candidates(self, days: int) -> builtins.list[dict]:
         if days <= 0:
             return []
         cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()

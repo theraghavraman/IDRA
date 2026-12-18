@@ -165,8 +165,9 @@ class LibraryPage(QWidget):
 
     def selected_ids(self):
         return [
-            self.sessions.item(r, 0).data(Qt.ItemDataRole.UserRole)
+            item.data(Qt.ItemDataRole.UserRole)
             for r in sorted({i.row() for i in self.sessions.selectedIndexes()})
+            if (item := self.sessions.item(r, 0)) is not None
         ]
 
     def selection_changed(self):

@@ -6,6 +6,7 @@ import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
+from typing import Any
 
 from idra.events.models import Payload
 
@@ -104,7 +105,7 @@ class Instrumentation:
             return
         try:
             title = self.titles.get(id(page)) if self.privacy.browser_titles and action == "complete" else None
-            outcome = {"complete":"navigation_completed", "failed":"navigation_failed"}.get(action, "observed_event_only")
+            outcome: Any = {"complete":"navigation_completed", "failed":"navigation_failed"}.get(action, "observed_event_only")
             self.emit("browser_navigation", Payload(action=action, url=(url or page.url)[:2048], title=title,
                       reason=reason, outcome=outcome), "browser", timestamp_kind="received")
             self.counts["navigations"] += 1

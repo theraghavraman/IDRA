@@ -21,7 +21,7 @@ PINS = {"pydantic":"2.13.5", "numpy":"2.3.5", "opencv-python-headless":"4.13.0.9
 def mac_permissions() -> dict[str, bool | None]:
     if platform.system() != "Darwin":
         return {}
-    results = {"screen_recording": None, "accessibility": None, "input_monitoring": None}
+    results: dict[str, bool | None] = {"screen_recording": None, "accessibility": None, "input_monitoring": None}
     try:
         cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
         for key, name in (("screen_recording", "CGPreflightScreenCaptureAccess"),
@@ -88,8 +88,8 @@ def diagnose(settings: Settings, *, probe_screen=False) -> dict:
             "Full Wayland capture/input is unsupported" if wayland else "X11 availability requires an explicit capture probe")
     try:
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as p:
-            browser = Path(settings.browser.executable or p.chromium.executable_path)
+        with sync_playwright() as pw:
+            browser = Path(settings.browser.executable or pw.chromium.executable_path)
             good = browser.is_file() and os.access(browser, os.X_OK)
             add("Chromium executable", "PASS" if good else "FAIL",
                 "Executable exists; launch is not verified by this check" if good else "Run python -m playwright install chromium, or configure an executable")
