@@ -122,8 +122,10 @@ class DashboardPage(QWidget):
         for key, value in values.items():
             self.cards[key].setText(value)
         g = s["geometry"]
+        size = (f"{g['output_width']} × {g['output_height']} px" if g.get("output_width") and g.get("output_height")
+                else "no capture yet")
         self.detail.setText(
-            f"{s['state']}  ·  {g.get('output_width', '?')} × {g.get('output_height', '?')} px  ·  "
+            f"{s['state']}  ·  {size}  ·  "
             f"Queued frames: {c.get('pending_frames', 0)}  ·  Queued records: {c.get('pending_records', 0)}"
         )
         if s["failure_codes"]:

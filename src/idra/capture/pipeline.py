@@ -9,6 +9,7 @@ import threading
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -25,16 +26,16 @@ class CapturePipeline:
         self.session_id, self.directory, self.clock = session_id, directory, clock
         self.settings, self.journal, self.source = settings, journal, source
         self.is_active, self.on_failure = is_active, on_failure
-        self.frames = queue.Queue(maxsize=settings.capture.queue_frames)
+        self.frames: queue.Queue[Any] = queue.Queue(maxsize=settings.capture.queue_frames)
         self.stopping = threading.Event()
         self.capture_done = threading.Event()
         self.ready = threading.Event()
         self.stats_lock = threading.Lock()
-        self.counters = Counter()
+        self.counters: Counter[str] = Counter()
         self.error = None
-        self.encoder = None
-        self.geometry = {}
-        self.media_info = None
+        self.encoder: VideoEncoder | None = None
+        self.geometry: dict[str, Any] = {}
+        self.media_info: dict | None = None
         self.capture_thread = threading.Thread(target=self._capture, name="idra-capture", daemon=True)
         self.encode_thread = threading.Thread(target=self._encode, name="idra-encoder", daemon=True)
     def start(self):

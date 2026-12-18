@@ -17,7 +17,16 @@ from PyQt6.QtWidgets import (
 )
 
 from idra.events.models import PrivacyConfig
-from idra.ui.widgets import button, card, mono_editor, pretty, section_title, spin, title
+from idra.ui.widgets import (
+    button,
+    card,
+    mono_editor,
+    pretty,
+    responsive_row,
+    section_title,
+    spin,
+    title,
+)
 
 
 class SettingsPage(QWidget):
@@ -41,8 +50,7 @@ class SettingsPage(QWidget):
         header.addWidget(sub)
         layout.addLayout(header)
 
-        columns = QHBoxLayout()
-        columns.setSpacing(14)
+        columns = responsive_row()
 
         # Left card: Storage & Executables
         left_card = card("sectionCard")
@@ -54,6 +62,9 @@ class SettingsPage(QWidget):
         self.root = QLineEdit(s.storage_root)
         root_row = QHBoxLayout()
         root_row.setSpacing(8)
+        self.root.setMinimumWidth(220)
+        self.root.setCursorPosition(0)
+        self.root.setToolTip(s.storage_root)
         root_row.addWidget(self.root, 1)
         root_row.addWidget(button("Browse...", self.browse_storage))
 

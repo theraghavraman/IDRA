@@ -21,7 +21,7 @@ class Journal:
         self._closing = threading.Event()
         self._ready = threading.Event()
         self._stats_lock = threading.Lock()
-        self._stats = Counter()
+        self._stats: Counter[str] = Counter()
         self.error: str | None = None
         self.thread = threading.Thread(target=self._run, name="idra-journal", daemon=True)
     def start(self):
@@ -59,7 +59,7 @@ class Journal:
                        Frame: private_open(self.directory / "frames.jsonl")}
             self._ready.set()
             while not self._closing.is_set() or not self.queue.empty():
-                batch = []
+                batch: list[Event | Frame] = []
                 deadline = time.monotonic() + self.flush_interval
                 while len(batch) < self.batch_size:
                     if self._closing.is_set() and self.queue.empty():
@@ -73,7 +73,7 @@ class Journal:
                         break
                 if not batch:
                     continue
-                counts = Counter()
+                counts: Counter[str] = Counter()
                 for record in batch:
                     data = record.model_dump_json()
                     if isinstance(record, Event):

@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from idra.events.models import Event, Frame, State
@@ -106,7 +107,7 @@ def recover(repository: Repository, session_id) -> dict:
     directory = repository.path(session_id)
     with SessionLock(directory):
         manifest = repository.load(session_id)
-        report = {"session_id": str(manifest.session_id), "repaired_tail_bytes": 0,
+        report: dict[str, Any] = {"session_id": str(manifest.session_id), "repaired_tail_bytes": 0,
                   "invalid_records": 0, "duplicate_records": 0, "events": 0, "frames": 0,
                   "state": "INTERRUPTED", "media_salvaged": False, "video_reconciled": False}
         for name in ("events.jsonl", "frames.jsonl"):
