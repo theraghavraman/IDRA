@@ -1,11 +1,18 @@
 import json
 import threading
+from pathlib import Path
 
 import pytest
 
-from idra.datasets.export import ExportError, assign_split, export_dataset, verify_export
+from idra.datasets.export import (
+    ExportError,
+    ExportFrame,
+    assign_split,
+    export_dataset,
+    verify_export,
+)
 from idra.datasets.quality import validate_session
-from idra.events.models import SegmentationConfig
+from idra.events.models import Frame, SegmentationConfig
 from idra.media.ffmpeg import Cancelled
 from idra.segmentation.trajectories import trajectories
 from idra.storage.files import iter_jsonl
@@ -163,3 +170,40 @@ def test_task_mode_explicitly_warns_about_leakage(recorded, tmp_path):
     repo, sid = recorded
     result = export_dataset(repo, [sid], tmp_path / "task-split", split_unit="task")
     assert result["manifest"]["splitting"]["same_session_across_splits_possible"]
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _schema_admits(schema, row):
+    """Minimal structural check, so the test needs no JSON Schema library."""
+    props = schema["properties"]
+    if schema.get("additionalProperties") is False and not set(row) <= set(props):
+        return False
+    return set(schema["required"]) <= set(row)
+
+
+def test_published_export_frame_schema_matches_model_and_accepts_export_rows():
+    export_schema = json.loads((ROOT / "docs/schemas/export-frame.schema.json").read_text())
+    frame_schema = json.loads((ROOT / "docs/schemas/frame.schema.json").read_text())
+    assert export_schema == ExportFrame.model_json_schema()
+    assert frame_schema == Frame.model_json_schema()
+    row = next(iter_jsonl(ROOT / "examples/synthetic_dataset/frames.jsonl"))
+    assert row["synthetic"] and "media_available" in row
+    assert ExportFrame.model_validate(row).media_available is row["media_available"]
+    assert export_schema["properties"]["media_available"]["type"] == "boolean"
+    assert _schema_admits(export_schema, row)
+    assert not _schema_admits(frame_schema, row)
+    with pytest.raises(ValueError, match="media_available"):
+        Frame.model_validate(row)
+    stored = {k: v for k, v in row.items() if k != "media_available"}
+    assert Frame.model_validate(stored).index == row["index"]
+    assert _schema_admits(frame_schema, stored)
+    try:
+        import jsonschema
+    except ImportError:
+        return
+    jsonschema.validate(row, export_schema)
+    with pytest.raises(jsonschema.ValidationError, match="media_available"):
+        jsonschema.validate(row, frame_schema)
+    jsonschema.validate(stored, frame_schema)
