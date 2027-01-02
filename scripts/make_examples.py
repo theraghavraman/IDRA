@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from idra.app.controller import SessionController
 from idra.capture.fixtures import SyntheticSource
-from idra.datasets.export import export_dataset
+from idra.datasets.export import ExportFrame, export_dataset
 from idra.datasets.quality import validate_session
 from idra.events.models import Event, Frame, Manifest, Payload, Settings, Trajectory
 from idra.storage.files import atomic_json, iter_jsonl
@@ -23,6 +23,7 @@ examples.mkdir(exist_ok=True)
 for name, model in [
     ("event", Event),
     ("frame", Frame),
+    ("export-frame", ExportFrame),
     ("session-manifest", Manifest),
     ("trajectory", Trajectory),
     ("settings", Settings),

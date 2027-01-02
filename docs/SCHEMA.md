@@ -1,6 +1,6 @@
 # Versioned data and timestamp contract
 
-Schema version is `1.0`; application version is `0.9.3`. Strict Pydantic source models reject unknown event/payload/frame/trajectory fields. Generated JSON Schemas in `docs/schemas/` describe those models. The portable dataset manifest is currently validated through explicit checks in `verify_export`, not a standalone generated Pydantic manifest model.
+Schema version is `1.0`; application version is `0.9.3`. Strict Pydantic source models reject unknown event/payload/frame/trajectory fields. Generated JSON Schemas in `docs/schemas/` describe those models. Frames have two record formats: `frame.schema.json` describes the stored frame in a session's `frames.jsonl`, and `export-frame.schema.json` describes the portable dataset's `frames.jsonl`, which adds `media_available`. Validate each file against its own schema; the stored-frame schema rejects exported rows. The portable dataset manifest is currently validated through explicit checks in `verify_export`, not a standalone generated Pydantic manifest model.
 
 ## Events
 
@@ -36,7 +36,7 @@ Boundaries come from explicit task annotations, pauses/stops, inactivity, option
 manifest.json              sessions, settings/provenance, counts, checksums and split parameters
  events.jsonl              normalized events
  events.csv                spreadsheet-inspectable event rows with formula escaping
- frames.jsonl              frame metadata; media_available distinguishes metadata-only exports
+ frames.jsonl              frame metadata; media_available distinguishes metadata-only exports (docs/schemas/export-frame.schema.json)
  trajectories.jsonl        bounded action/context records
  splits.jsonl              trajectory -> train/validation/test assignments
  assets.jsonl              streaming media path/size/SHA-256 ledger
